@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>计算机网络30天通关 | 每日精练版</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Styles -->
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #f5f5f4; /* Stone-100 */
+            color: #1c1917; /* Stone-900 */
+        }
+
+        /* Chart Container Styling */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            height: 250px;
+        }
+        
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #d6d3d1;
+            border-radius: 3px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #a8a29e;
+        }
+
+        /* Interactive Card */
+        .day-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .day-card:hover {
+            transform: translateX(4px);
+            border-color: #0d9488; /* Teal-600 */
+        }
+        .day-card.active {
+            border-left-width: 4px;
+            border-left-color: #0d9488;
+            background-color: #f0fdfa; /* Teal-50 */
+        }
+
+        /* Animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+
+    <!-- Chosen Palette: Warm Professional (Stone/Teal/Orange) -->
+    <!-- Application Structure: 
+         - Left: Layer Navigation (Architecture Context)
+         - Center: Daily Task List (Clickable Timeline)
+         - Right: Dynamic Context Panel (Specific Quiz + Chart for the selected Day)
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-stone-100 h-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-stone-200 flex-none z-20">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-teal-600 rounded flex items-center justify-center text-white font-bold">CN</div>
+                <div>
+                    <h1 class="text-lg font-bold text-stone-800 leading-tight">计算机网络 <span class="text-teal-600">30天每日精练</span></h1>
+                    <p class="text-xs text-stone-400">点击中间列表的每一天以加载题目</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden sm:block">
+                    <div class="text-xs text-stone-500">总体进度</div>
+                    <div class="font-bold text-teal-600" id="global-score">0 / 30 天</div>
+                </div>
+                <button onclick="app.resetData()" class="text-stone-400 hover:text-red-500 text-sm transition-colors" title="重置所有进度">重置</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="flex-grow flex max-w-7xl mx-auto w-full overflow-hidden">
+        
+        <!-- LEFT: Navigation (Hidden on mobile) -->
+        <aside class="w-64 bg-white border-r border-stone-200 hidden md:flex flex-col z-10">
+            <div class="p-4 border-b border-stone-100 bg-stone-50">
+                <h2 class="text-xs font-bold text-stone-500 uppercase tracking-wider">学习周次</h2>
+            </div>
+            <div class="flex-grow overflow-y-auto custom-scroll p-2 space-y-1" id="week-nav">
+                <!-- JS Populated -->
+            </div>
+            <div class="p-4 border-t border-stone-200">
+                <div class="text-xs font-bold text-stone-500 mb-2 uppercase">当前层级焦点</div>
+                <div id="layer-indicator" class="text-sm font-medium text-teal-700 bg-teal-50 px-3 py-2 rounded border border-teal-100">
+                    全景概览
+                </div>
+            </div>
+        </aside>
+
+        <!-- CENTER: Daily Timeline -->
+        <main class="flex-1 flex flex-col min-w-0 bg-stone-50">
+            <div class="p-4 border-b border-stone-200 bg-white flex justify-between items-center shadow-sm z-10">
+                <h2 id="current-week-title" class="text-lg font-bold text-stone-800">第一周：物理层与数据链路层</h2>
+                <span class="text-xs text-stone-500 bg-stone-100 px-2 py-1 rounded">请选择下方某一天的卡片</span>
+            </div>
+            
+            <div id="day-list" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3">
+                <!-- JS Populated Day Cards -->
+            </div>
+        </main>
+
+        <!-- RIGHT: Interaction Panel (Quiz & Viz) -->
+        <aside class="w-80 lg:w-96 bg-white border-l border-stone-200 flex flex-col z-10 shadow-xl">
+            <div class="p-4 border-b border-stone-200 bg-stone-50 flex justify-between items-center">
+                <h2 class="text-sm font-bold text-stone-700">每日挑战面板</h2>
+                <div id="day-status-badge" class="hidden text-xs font-bold px-2 py-0.5 rounded bg-stone-200 text-stone-600">未开始</div>
+            </div>
+
+            <div id="right-panel-content" class="flex-1 overflow-y-auto custom-scroll p-0">
+                
+                <!-- Default State -->
+                <div id="empty-state" class="h-full flex flex-col items-center justify-center p-8 text-center">
+                    <div class="w-16 h-16 bg-stone-100 rounded-full flex items-center justify-center mb-4 text-2xl">👈</div>
+                    <h3 class="text-stone-800 font-bold mb-2">准备好学习了吗？</h3>
+                    <p class="text-sm text-stone-500">请在左侧列表中点击具体的 <span class="font-bold text-teal-600">Day</span> 卡片，查看当天的重点图解并完成测验。</p>
+                </div>
+
+                <!-- Active Content State (Hidden by default) -->
+                <div id="active-content" class="hidden">
+                    <!-- Visualization Section -->
+                    <div class="p-5 border-b border-stone-100">
+                        <h3 class="text-xs font-bold text-stone-400 uppercase mb-3 tracking-wider">核心概念可视化</h3>
+                        <div class="chart-container bg-stone-50 rounded border border-stone-100 flex items-center justify-center overflow-hidden">
+                            <canvas id="dailyChart"></canvas>
+                            <div id="chart-placeholder" class="hidden p-4 text-xs text-stone-400 text-center">
+                                本日重点为理论概念，无交互图表。
+                            </div>
+                        </div>
+                        <p id="viz-caption" class="mt-3 text-xs text-stone-500 leading-relaxed"></p>
+                    </div>
+
+                    <!-- Quiz Section -->
+                    <div class="p-5 bg-teal-50/30 flex-grow min-h-[300px]">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xs font-bold text-teal-700 uppercase tracking-wider">每日一测</h3>
+                            <span class="text-xs text-teal-600 font-mono">1 Question</span>
+                        </div>
+                        
+                        <div id="quiz-block" class="bg-white p-4 rounded-xl shadow-sm border border-teal-100">
+                            <p id="quiz-question" class="text-sm font-bold text-stone-800 mb-4 leading-relaxed">
+                                <!-- Question Text -->
+                            </p>
+                            <div id="quiz-options" class="space-y-2">
+                                <!-- Options Buttons -->
+                            </div>
+                            <div id="quiz-feedback" class="mt-4 text-sm p-3 rounded hidden"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // --- DATA: 30 Days of Content + Quizzes ---
+        const appData = {
+            weeks: [
+                {
+                    id: 'w1', title: '第一周：筑基 (物理层/数据链路层)',
+                    desc: '理解数据如何在物理介质上传输，以及如何在局域网内寻址。',
+                    days: [
+                        { d: 1, topic: '性能指标', desc: '速率、带宽、时延、时延带宽积', 
+                          quiz: { q: '假设链路带宽为 1Gbps，单向传播时延为 10ms。该链路的时延带宽积是多少？', opts: ['10 Mbit', '100 Kbit', '10 Gbit', '1 Gbit'], a: 0, why: '时延带宽积 = 传播时延 × 带宽 = 0.01s × 10^9 bit/s = 10^7 bit = 10 Mbit。这代表了链路上能容纳的数据量。' },
+                          vizType: 'bar', vizData: [10, 50, 100], vizLabels: ['发送时延', '传播时延', '处理时延'], vizTitle: '时延的组成部分' },
+                        
+                        { d: 2, topic: '奈氏与香农', desc: '信道极限容量、编码与调制', 
+                          quiz: { q: '在信噪比(S/N)极低的情况下，要想提高传输速率，最有效的办法是什么？', opts: ['增加带宽', '提高信号功率', '使用更高阶的调制', '减少带宽'], a: 0, why: '根据香农公式 C = W log2(1+S/N)。当S/N很小时，增加带宽W能线性提高容量。' },
+                          vizType: 'line', vizData: [1, 2, 4, 8, 10], vizLabels: ['10dB', '20dB', '30dB', '40dB', '50dB'], vizTitle: '信噪比对速率的影响' },
+
+                        { d: 3, topic: '差错检测', desc: 'CRC 循环冗余检验', 
+                          quiz: { q: '数据链路层使用 CRC 检验主要是为了实现什么？', opts: ['可靠传输', '无比特差错', '纠错功能', '流量控制'], a: 1, why: 'CRC 只能做到“无比特差错”（凡是接收端收下的帧，你可以认为没有比特错），但不能保证“可靠传输”（不丢帧、不重复）。' },
+                          vizType: 'none', vizDesc: 'CRC 使用多项式除法（模2运算）来计算冗余码。' },
+
+                        { d: 4, topic: 'PPP 协议', desc: '零比特填充与字节填充', 
+                          quiz: { q: '在使用零比特填充法(5个1填0)时，数据 01111110 实际上会被编码成什么发送？', opts: ['01111110', '011111010', '01111101', '01111100'], a: 1, why: '遇到连续5个1，必须在后面插入一个0，防止与标志字段 01111110 混淆。' },
+                          vizType: 'none', vizDesc: 'PPP 帧格式：F (Flag) - A - C - Protocol - FCS - F' },
+
+                        { d: 5, topic: 'MAC 地址与 ARP', desc: '局域网寻址', 
+                          quiz: { q: '主机 A 想给同一局域网的主机 B 发送 IP 数据报，但不知道 B 的 MAC 地址，A 会发送什么？', opts: ['单播 ARP 请求', '广播 ARP 请求', '单播 ICMP 请求', '广播 IP 数据报'], a: 1, why: 'ARP 请求是广播发送的（全F），以便局域网内所有主机都能收到并判断是否是找自己。' },
+                          vizType: 'pie', vizData: [48, 32], vizLabels: ['MAC地址(48位)', 'IP地址(32位)'], vizTitle: '地址长度对比' },
+
+                        { d: 6, topic: 'CSMA/CD', desc: '以太网碰撞检测', 
+                          quiz: { q: '以太网规定最短帧长为 64 字节，这主要是为了？', opts: ['方便硬件处理', '保证在发送完毕前能检测到碰撞', '提高信道利用率', '对齐32位系统'], a: 1, why: '必须确保在发送完该帧之前，信号能往返一次最远距离。如果帧太短，发完了还没检测到碰撞，就会误认为发送成功。' },
+                          vizType: 'doughnut', vizData: [64, 1500], vizLabels: ['最小帧长', '最大传输单元(MTU)'], vizTitle: '以太网帧长度限制' },
+
+                        { d: 7, topic: '交换机与 VLAN', desc: '广播域与冲突域', 
+                          quiz: { q: '一个 8 端口的交换机（工作在半双工）连接了 8 台电脑，请问有几个冲突域？', opts: ['1个', '8个', '0个', '16个'], a: 1, why: '交换机的每个端口都是一个独立的冲突域。如果是集线器，则所有端口共享1个冲突域。' },
+                          vizType: 'none', vizDesc: 'VLAN (虚拟局域网) 基于交换机端口划分，用于隔离广播域。' }
+                    ]
+                },
+                {
+                    id: 'w2', title: '第二周：核心 (网络层)',
+                    desc: '攻克 IP 协议、子网划分与路由算法，这是互联网的逻辑中枢。',
+                    days: [
+                        { d: 8, topic: 'IP 数据报', desc: '首部格式、TTL、分片', 
+                          quiz: { q: 'IP 首部中的 TTL 字段的主要作用是？', opts: ['防止数据报在网络中无限循环', '计算传输时延', '限制数据报大小', '保证数据可靠'], a: 0, why: 'Time To Live，每经过一个路由器减1，减到0则丢弃，防止环路导致网络拥塞。' },
+                          vizType: 'bar', vizData: [20, 1480], vizLabels: ['IP固定首部', '最大数据载荷'], vizTitle: 'IP数据报结构(字节)' },
+
+                        { d: 9, topic: 'IP 地址分类', desc: 'A/B/C 类与私有地址', 
+                          quiz: { q: 'IP地址 192.168.1.1 属于哪一类？', opts: ['A类公网', 'B类私有', 'C类私有', 'C类公网'], a: 2, why: '192 开头是 C 类 (192-223)。192.168.x.x 是 C 类私有地址段。' },
+                          vizType: 'none', vizDesc: '网络号 vs 主机号：A类(8/24), B类(16/16), C类(24/8)。' },
+
+                        { d: 10, topic: '子网划分', desc: '子网掩码计算', 
+                          quiz: { q: '将网络 192.168.1.0/24 划分为 4 个等大小的子网，子网掩码应变为？', opts: ['255.255.255.0', '255.255.255.128', '255.255.255.192', '255.255.255.224'], a: 2, why: '划分4个子网需要向主机号借2位 (2^2=4)。原掩码 /24 变为 /26。/26 对应的最后一个字节是 11000000 (即192)。' },
+                          vizType: 'pie', vizData: [26, 6], vizLabels: ['网络+子网位', '主机位'], vizTitle: '借位后的/26结构' },
+
+                        { d: 11, topic: 'CIDR 与超网', desc: '无分类编址与路由聚合', 
+                          quiz: { q: '路由聚合 206.1.0.0/17 和 206.1.128.0/17，聚合后的地址是？', opts: ['206.1.0.0/16', '206.1.64.0/16', '206.1.0.0/18', '206.1.128.0/16'], a: 0, why: '观察第三字节：0 (00000000) 和 128 (10000000)。前16位相同，第17位不同。聚合取共同前缀，即 /16。' },
+                          vizType: 'none', vizDesc: 'CIDR 消除了传统的 A/B/C 类划分，使用斜线记法。' },
+
+                        { d: 12, topic: 'ICMP', desc: 'Ping 与 Traceroute', 
+                          quiz: { q: 'Traceroute (Linux下为traceroute) 利用了 ICMP 的什么报文？', opts: ['回送请求', '时间戳请求', '时间超过差错报告', '参数问题'], a: 2, why: 'Traceroute 发送 TTL=1,2,3... 的数据包，路径上的路由器丢弃包时会发回“ICMP 时间超过”，从而暴露路由器IP。' },
+                          vizType: 'none', vizDesc: 'ICMP 封装在 IP 数据报的数据部分。' },
+
+                        { d: 13, topic: '路由协议: RIP', desc: '距离向量算法', 
+                          quiz: { q: 'RIP 协议中，“距离”最大值为多少，超过即认为不可达？', opts: ['15', '16', '128', '255'], a: 1, why: 'RIP 定义 16 跳为不可达，因此只适用于小型网络。' },
+                          vizType: 'line', vizData: [30, 60, 90, 120, 180], vizLabels: ['Update 1', 'Update 2', 'Update 3', 'Update 4', 'Timeout'], vizTitle: 'RIP 30秒周期性更新' },
+
+                        { d: 14, topic: '路由协议: OSPF', desc: '链路状态算法', 
+                          quiz: { q: 'OSPF 协议使用什么算法来计算最短路径？', opts: ['Bellman-Ford', 'Dijkstra (SPF)', '生成树算法', '慢开始算法'], a: 1, why: 'OSPF 路由器构建全网拓扑图（链路状态数据库），然后用 Dijkstra 算法计算到各节点的最短路径。' },
+                          vizType: 'none', vizDesc: 'OSPF 收敛速度快，适用于大型自治系统。' }
+                    ]
+                },
+                {
+                    id: 'w3', title: '第三周：传输 (传输层)',
+                    desc: '重点掌握 TCP 的可靠传输机制：流量控制与拥塞控制。',
+                    days: [
+                        { d: 15, topic: 'UDP vs TCP', desc: '协议特点对比', 
+                          quiz: { q: '以下哪个应用通常使用 UDP 协议？', opts: ['网页浏览 (HTTP)', '文件传输 (FTP)', '实时视频会议', '发送邮件 (SMTP)'], a: 2, why: '实时应用容忍少量丢包但对时延敏感，TCP 的重传机制会导致卡顿，故选 UDP。' },
+                          vizType: 'bar', vizData: [8, 20], vizLabels: ['UDP首部(8B)', 'TCP首部(20B)'], vizTitle: '首部开销对比' },
+
+                        { d: 16, topic: 'TCP 报文段', desc: '序号与确认号', 
+                          quiz: { q: '主机 A 向 B 发送序号为 100，长度为 20 字节的数据。B 收到后应发回的确认号(ACK)是多少？', opts: ['100', '119', '120', '121'], a: 2, why: '确认号是期待收到的下一个字节的序号。收到 100~119 (共20字节)，下一个是 120。' },
+                          vizType: 'none', vizDesc: 'TCP 是面向字节流的，序号是字节的编号。' },
+
+                        { d: 17, topic: '可靠传输实现', desc: '滑动窗口与超时重传', 
+                          quiz: { q: 'TCP 使用什么机制来处理接收端处理不过来的情况？', opts: ['拥塞控制', '流量控制', '三次握手', '快重传'], a: 1, why: '流量控制。接收端在 ACK 中告知自己的接收窗口 (rwnd)，发送端据此限制发送量。' },
+                          vizType: 'doughnut', vizData: [30, 70], vizLabels: ['已发送未确认', '允许发送'], vizTitle: '发送窗口' },
+
+                        { d: 18, topic: 'TCP 流量控制', desc: 'rwnd (接收窗口)', 
+                          quiz: { q: '如果接收端发送 rwnd=0 的报文，发送端会怎么做？', opts: ['断开连接', '坚持发送', '启动持续计时器(Persist Timer)', '重置序列号'], a: 2, why: '发送端停止发送数据，但启动持续计时器，定期询问接收端是否有空间，防止死锁。' },
+                          vizType: 'none', vizDesc: '流量控制是点对点的速度匹配。' },
+
+                        { d: 19, topic: '拥塞控制: 慢开始', desc: 'cwnd 的指数增长', 
+                          quiz: { q: '慢开始算法中，每收到一个对新报文段的确认，拥塞窗口 cwnd 增加多少？', opts: ['1 MSS', '2 MSS', '减半', '不变'], a: 0, why: '每收到一个 ACK 加 1。如果在由1个RTT内发出的所有包都回来，下一轮窗口就会翻倍 (1->2->4)。' },
+                          vizType: 'line', vizData: [1, 2, 4, 8, 16], vizLabels: ['R1', 'R2', 'R3', 'R4', 'R5'], vizTitle: '慢开始阶段' },
+
+                        { d: 20, topic: '拥塞控制: 拥塞避免', desc: '加法增大与乘法减小', 
+                          quiz: { q: '当发生“三次重复确认”时（暗示轻微拥塞/丢包），TCP 采取什么措施？', opts: ['慢开始 (cwnd=1)', '快重传与快恢复', '断开连接', '增大 ssthresh'], a: 1, why: '三次重复ACK意味着报文丢失但网络未瘫痪。快重传立即重传丢失包，快恢复将 cwnd 减半并执行拥塞避免，而不是回到1。' },
+                          vizType: 'line', vizData: [16, 8, 9, 10, 11], vizLabels: ['拥塞', '快恢复', '+1', '+1', '+1'], vizTitle: '快恢复过程' },
+
+                        { d: 21, topic: '连接管理', desc: '三次握手与四次挥手', 
+                          quiz: { q: '为什么客户端在四次挥手最后要等待 2MSL 时间才关闭？', opts: ['防止服务端重启', '确保最后一个ACK能到达服务端', '为了释放端口', '等待应用程序退出'], a: 1, why: '如果最后一个 ACK 丢了，服务端会重传 FIN。客户端必须等待足够时间来处理可能重传的 FIN，防止旧连接干扰新连接。' },
+                          vizType: 'none', vizDesc: '状态机：SYN_SENT -> ESTABLISHED -> FIN_WAIT_1 -> TIME_WAIT' }
+                    ]
+                },
+                {
+                    id: 'w4', title: '第四周：应用与实战',
+                    desc: '解析 HTTP, DNS, DHCP 等日常协议，并进行全真模拟。',
+                    days: [
+                        { d: 22, topic: 'DNS', desc: '域名解析系统', 
+                          quiz: { q: '根域名服务器知道所有顶级域名的IP吗？', opts: ['知道', '不知道', '只知道 .com', '只知道 .cn'], a: 0, why: '根服务器必须知道所有顶级域名（如 .com, .cn, .org）服务器的 IP 地址，以便指路。' },
+                          vizType: 'none', vizDesc: '查询方式：主机到本地域名服务器(递归)，本地域名服务器到根(迭代)。' },
+
+                        { d: 23, topic: 'HTTP', desc: '万维网协议', 
+                          quiz: { q: 'HTTP/1.1 默认使用什么连接方式？', opts: ['非持久连接', '持久连接 (Keep-Alive)', 'UDP连接', 'P2P连接'], a: 1, why: 'HTTP/1.1 默认开启持久连接，复用 TCP 连接传输多个对象，减少握手开销。' },
+                          vizType: 'bar', vizData: [2, 1], vizLabels: ['非持久连接RTT', '持久连接RTT'], vizTitle: '加载多对象耗时倍数' },
+
+                        { d: 24, topic: '电子邮件', desc: 'SMTP, POP3, IMAP', 
+                          quiz: { q: '发送邮件时，用户代理(UA)到发送方邮件服务器使用什么协议？', opts: ['POP3', 'IMAP', 'SMTP', 'HTTP'], a: 2, why: '发邮件（推）一律用 SMTP。收邮件（拉）可以用 POP3 或 IMAP。' },
+                          vizType: 'none', vizDesc: 'MIME 协议扩展了邮件功能，使其支持多媒体附件。' },
+
+                        { d: 25, topic: 'DHCP', desc: '动态主机配置', 
+                          quiz: { q: 'DHCP 客户端在不知道服务器IP时，如何发现服务器？', opts: ['发送单播请求', '发送广播 Discover 报文', '查询 DNS', '查询 ARP'], a: 1, why: '新加入的主机没有任何配置，只能广播 (0.0.0.0 -> 255.255.255.255) 寻找 DHCP 服务器。' },
+                          vizType: 'none', vizDesc: '过程：Discover -> Offer -> Request -> Ack' },
+
+                        { d: 26, topic: '网络安全', desc: '加密与数字签名', 
+                          quiz: { q: '要实现数字签名（证明是我发的，且没被改过），应该使用谁的什么密钥进行加密？', opts: ['发送者的公钥', '发送者的私钥', '接收者的公钥', '接收者的私钥'], a: 1, why: '私钥只有发送者有。用私钥加密摘要，接收者用公钥解密验证，即可确信来源。' },
+                          vizType: 'none', vizDesc: '公钥加密（保密），私钥签名（认证）。' },
+
+                        { d: 27, topic: '全栈回顾 (1)', desc: '综合选择题练习', 
+                          quiz: { q: '在 OSI 模型中，负责“端到端”可靠数据传输的是？', opts: ['网络层', '传输层', '会话层', '应用层'], a: 1, why: '网络层只负责主机到主机（点到点），传输层负责进程到进程（端到端）。' },
+                          vizType: 'none', vizDesc: '复习重点：五层模型的功能分布。' },
+
+                        { d: 28, topic: '全栈回顾 (2)', desc: '计算题特训', 
+                          quiz: { q: '某以太网数据帧的数据部分长度为 1500 字节，该帧的总长度是多少？', opts: ['1500', '1518', '1526', '1480'], a: 1, why: '以太网MAC帧首部(14)+尾部(4) = 18字节。总长 = 1500 + 18 = 1518 字节。' },
+                          vizType: 'none', vizDesc: '复习重点：开销计算与效率。' },
+
+                        { d: 29, topic: '模拟考试 A', desc: '疑难杂症攻克', 
+                          quiz: { q: '如果一个 TCP 连接的 RTT 为 20ms，那么 RTO (超时重传时间) 应设置为？', opts: ['< 20ms', '= 20ms', '略大于 20ms', '200ms'], a: 2, why: 'RTO 必须略大于 RTT，否则会造成不必要的重传。' },
+                          vizType: 'none', vizDesc: '复习重点：TCP 计时器管理。' },
+
+                        { d: 30, topic: '通关毕业', desc: '总结与展望', 
+                          quiz: { q: 'IPv6 的地址长度是多少位？', opts: ['32位', '64位', '128位', '256位'], a: 2, why: 'IPv6 解决了地址耗尽问题，使用 128 位地址。祝贺你完成学习计划！' },
+                          vizType: 'doughnut', vizData: [100, 0], vizLabels: ['已完成', '未完成'], vizTitle: '课程进度' }
+                    ]
+                }
+            ]
+        };
+
+        // --- APP LOGIC ---
+        const app = {
+            currentWeekIndex: 0,
+            currentDayId: null,
+            completedDays: new Set(),
+            chartInstance: null,
+
+            init() {
+                this.loadProgress();
+                this.renderWeekNav();
+                this.loadWeek(0);
+            },
+
+            // Navigation
+            renderWeekNav() {
+                const nav = document.getElementById('week-nav');
+                nav.innerHTML = appData.weeks.map((week, idx) => `
+                    <button onclick="app.loadWeek(${idx})" 
+                        class="w-full text-left p-3 rounded hover:bg-stone-100 transition-colors text-xs flex items-center gap-2 group
+                        ${this.currentWeekIndex === idx ? 'bg-stone-100 font-bold text-teal-700' : 'text-stone-600'}">
+                        <span class="w-1.5 h-1.5 rounded-full ${this.currentWeekIndex === idx ? 'bg-teal-500' : 'bg-stone-300'}"></span>
+                        ${week.title.split('：')[0]}
+                    </button>
+                `).join('');
+            },
+
+            loadWeek(index) {
+                this.currentWeekIndex = index;
+                this.renderWeekNav();
+                const week = appData.weeks[index];
+                
+                // Update Titles
+                document.getElementById('current-week-title').innerText = week.title;
+                document.getElementById('layer-indicator').innerText = index === 0 ? '物理/链路层' : index === 1 ? '网络层' : index === 2 ? '传输层' : '应用层';
+
+                // Render Days
+                const list = document.getElementById('day-list');
+                list.innerHTML = week.days.map(day => {
+                    const isDone = this.completedDays.has(day.d);
+                    return `
+                    <div onclick="app.selectDay(${day.d})" id="card-day-${day.d}"
+                        class="day-card bg-white p-4 rounded-lg shadow-sm border border-stone-200 flex justify-between items-center relative overflow-hidden group">
+                        
+                        <div class="flex items-center gap-4 z-10">
+                            <div class="flex flex-col items-center justify-center w-12 h-12 bg-stone-50 rounded-lg border border-stone-100 group-hover:bg-teal-50 group-hover:border-teal-100 transition-colors">
+                                <span class="text-[10px] text-stone-400 uppercase">Day</span>
+                                <span class="text-xl font-bold text-stone-700 group-hover:text-teal-700">${day.d}</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-stone-800">${day.topic}</h3>
+                                <p class="text-xs text-stone-500 mt-0.5">${day.desc}</p>
+                            </div>
+                        </div>
+
+                        <div class="z-10">
+                            ${isDone 
+                                ? '<span class="text-teal-500 text-xs font-bold px-2 py-1 bg-teal-50 rounded">已完成</span>' 
+                                : '<span class="text-stone-300 text-lg">›</span>'}
+                        </div>
+
+                        <!-- Progress Bar Background -->
+                        ${isDone ? '<div class="absolute bottom-0 left-0 h-1 bg-teal-500 w-full"></div>' : ''}
+                    </div>
+                `}).join('');
+            },
+
+            // Interaction
+            selectDay(dayId) {
+                this.currentDayId = dayId;
+                
+                // 1. Highlight Card
+                document.querySelectorAll('.day-card').forEach(el => el.classList.remove('active'));
+                const activeCard = document.getElementById(`card-day-${dayId}`);
+                if (activeCard) activeCard.classList.add('active');
+
+                // 2. Find Data
+                let dayData = null;
+                appData.weeks.forEach(w => {
+                    const found = w.days.find(d => d.d === dayId);
+                    if (found) dayData = found;
+                });
+
+                // 3. Update Right Panel UI
+                document.getElementById('empty-state').classList.add('hidden');
+                document.getElementById('active-content').classList.remove('hidden');
+                document.getElementById('day-status-badge').innerText = `Day ${dayId}`;
+                document.getElementById('day-status-badge').classList.remove('hidden');
+
+                // 4. Render Visualization
+                this.renderChart(dayData);
+
+                // 5. Render Quiz
+                this.renderQuiz(dayData);
+            },
+
+            renderChart(day) {
+                const ctx = document.getElementById('dailyChart').getContext('2d');
+                const placeholder = document.getElementById('chart-placeholder');
+                const canvas = document.getElementById('dailyChart');
+                const caption = document.getElementById('viz-caption');
+
+                if (this.chartInstance) {
+                    this.chartInstance.destroy();
+                }
+
+                if (day.vizType === 'none') {
+                    canvas.classList.add('hidden');
+                    placeholder.classList.remove('hidden');
+                    placeholder.innerHTML = `<span class="block text-2xl mb-2">📖</span>${day.vizDesc}`;
+                    caption.innerText = '理论概念：请重点阅读题目解析。';
+                } else {
+                    canvas.classList.remove('hidden');
+                    placeholder.classList.add('hidden');
+                    caption.innerText = `${day.vizTitle}: 图表辅助理解`;
+
+                    const config = {
+                        type: day.vizType,
+                        data: {
+                            labels: day.vizLabels,
+                            datasets: [{
+                                label: '数值',
+                                data: day.vizData,
+                                backgroundColor: ['#0d9488', '#f97316', '#64748b', '#ef4444', '#eab308'],
+                                borderColor: '#ffffff',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: day.vizType !== 'bar' && day.vizType !== 'line' }
+                            },
+                            scales: {
+                                y: { display: day.vizType === 'bar' || day.vizType === 'line' }
+                            }
+                        }
+                    };
+                    this.chartInstance = new Chart(ctx, config);
+                }
+            },
+
+            renderQuiz(day) {
+                const qBlock = document.getElementById('quiz-question');
+                const oBlock = document.getElementById('quiz-options');
+                const fBlock = document.getElementById('quiz-feedback');
+
+                qBlock.innerText = day.quiz.q;
+                fBlock.classList.add('hidden');
+                
+                // Check if already answered correctly previously
+                const alreadyDone = this.completedDays.has(day.d);
+
+                oBlock.innerHTML = day.quiz.opts.map((opt, idx) => `
+                    <button onclick="app.answerQuiz(${idx}, ${day.quiz.a}, '${day.quiz.why}', this)" 
+                        class="w-full text-left text-sm px-4 py-3 rounded-lg border border-stone-200 
+                        hover:bg-teal-50 hover:border-teal-200 hover:text-teal-800 transition-all font-medium text-stone-600 group flex justify-between
+                        ${alreadyDone && idx === day.quiz.a ? 'bg-teal-100 border-teal-500 text-teal-900' : ''}" 
+                        ${alreadyDone ? 'disabled' : ''}>
+                        <span>${opt}</span>
+                        ${alreadyDone && idx === day.quiz.a ? '<span>✅</span>' : ''}
+                    </button>
+                `).join('');
+
+                if (alreadyDone) {
+                    fBlock.innerHTML = `<strong>回顾：</strong> ${day.quiz.why}`;
+                    fBlock.className = "mt-4 text-sm p-3 rounded bg-teal-50 text-teal-800 border border-teal-100";
+                    fBlock.classList.remove('hidden');
+                }
+            },
+
+            answerQuiz(selectedIdx, correctIdx, explanation, btn) {
+                const fBlock = document.getElementById('quiz-feedback');
+                const allBtns = document.getElementById('quiz-options').children;
+
+                // Lock buttons
+                Array.from(allBtns).forEach(b => b.disabled = true);
+
+                if (selectedIdx === correctIdx) {
+                    btn.classList.remove('border-stone-200', 'text-stone-600');
+                    btn.classList.add('bg-teal-100', 'border-teal-500', 'text-teal-900', 'font-bold');
+                    btn.innerHTML += '<span class="float-right">✅</span>';
+                    
+                    fBlock.innerHTML = `<strong>🎉 正确！</strong> ${explanation}`;
+                    fBlock.className = "mt-4 text-sm p-3 rounded bg-teal-50 text-teal-800 border border-teal-100 animate-fade-in";
+                    
+                    // Mark as done
+                    if (!this.completedDays.has(this.currentDayId)) {
+                        this.completedDays.add(this.currentDayId);
+                        this.saveProgress();
+                        this.loadWeek(this.currentWeekIndex); // Refresh list UI
+                        // Keep current selection active visually
+                        setTimeout(() => document.getElementById(`card-day-${this.currentDayId}`).classList.add('active'), 50);
+                    }
+
+                } else {
+                    btn.classList.remove('border-stone-200');
+                    btn.classList.add('bg-red-50', 'border-red-500', 'text-red-900');
+                    btn.innerHTML += '<span class="float-right">❌</span>';
+                    
+                    // Highlight correct one
+                    const correctBtn = allBtns[correctIdx];
+                    correctBtn.classList.add('bg-teal-50', 'border-teal-500', 'text-teal-800');
+
+                    fBlock.innerHTML = `<strong>解析：</strong> ${explanation}`;
+                    fBlock.className = "mt-4 text-sm p-3 rounded bg-stone-100 text-stone-600 border border-stone-200 animate-fade-in";
+                }
+                
+                fBlock.classList.remove('hidden');
+            },
+
+            // Persistence
+            saveProgress() {
+                localStorage.setItem('cn_study_progress', JSON.stringify([...this.completedDays]));
+                this.updateGlobalScore();
+            },
+            
+            loadProgress() {
+                const stored = localStorage.getItem('cn_study_progress');
+                if (stored) {
+                    this.completedDays = new Set(JSON.parse(stored));
+                }
+                this.updateGlobalScore();
+            },
+
+            resetData() {
+                if(confirm('确定要重置所有学习进度吗？')) {
+                    localStorage.removeItem('cn_study_progress');
+                    this.completedDays.clear();
+                    this.currentWeekIndex = 0;
+                    this.currentDayId = null;
+                    location.reload();
+                }
+            },
+
+            updateGlobalScore() {
+                document.getElementById('global-score').innerText = `${this.completedDays.size} / 30 天`;
+            }
+        };
+
+        // Start
+        app.init();
